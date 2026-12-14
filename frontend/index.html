@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="RetinaScan AI - AI-assisted diabetic retinopathy screening tool">
+  <title>RetinaScan AI · Diabetic Retinopathy Screening</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+  <!-- ============ Sidebar ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img src="assets/logo.svg" alt="" width="34" height="34">
+      <div><strong>RetinaScan</strong><span>AI</span></div>
+    </div>
+    <nav>
+      <a href="#dashboard" class="nav-link active" data-page="dashboard"><span class="ico">◧</span><span data-i18n="nav.dashboard">Dashboard</span></a>
+      <a href="#screen" class="nav-link" data-page="screen"><span class="ico">◉</span><span data-i18n="nav.screen">New Screening</span></a>
+      <a href="#patients" class="nav-link" data-page="patients"><span class="ico">☰</span><span data-i18n="nav.patients">Patients</span></a>
+      <a href="#learn" class="nav-link" data-page="learn"><span class="ico">✦</span><span data-i18n="nav.learn">DR Guide</span></a>
+      <a href="#settings" class="nav-link" data-page="settings"><span class="ico">⚙</span><span data-i18n="nav.settings">Settings</span></a>
+    </nav>
+    <div class="mode-pill" id="modePill" title="Analysis engine">● Offline AI</div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="top-actions">
+        <select id="langSelect" aria-label="Language">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode">◐</button>
+      </div>
+    </header>
+
+    <!-- ============ Dashboard ============ -->
+    <section class="page active" id="page-dashboard">
+      <div class="kpis">
+        <div class="kpi"><span data-i18n="kpi.patients">Patients</span><strong id="kpiPatients">0</strong></div>
+        <div class="kpi"><span data-i18n="kpi.screenings">Eyes screened</span><strong id="kpiScreenings">0</strong></div>
+        <div class="kpi danger"><span data-i18n="kpi.urgent">Urgent referrals</span><strong id="kpiUrgent">0</strong></div>
+        <div class="kpi"><span data-i18n="kpi.due">Follow-ups due</span><strong id="kpiDue">0</strong></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 data-i18n="dash.distribution">DR grade distribution</h3>
+          <canvas id="distChart" height="220"></canvas>
+        </div>
+        <div class="card">
+          <h3 data-i18n="dash.urgent">Needs attention</h3>
+          <ul class="list" id="attentionList"></ul>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="dash.recent">Recent screenings</h3>
+          <a href="#screen" class="btn primary sm" data-i18n="nav.screen">New Screening</a></div>
+        <div class="table-wrap"><table class="table" id="recentTable"></table></div>
+      </div>
+    </section>
+
+    <!-- ============ New screening ============ -->
+    <section class="page" id="page-screen">
+      <div class="grid-screen">
+        <div class="card">
+          <h3>1 · <span data-i18n="scr.patient">Patient</span></h3>
+          <div class="row">
+            <select id="patientSelect" class="grow"></select>
+            <button class="btn ghost" id="quickAddBtn">+ <span data-i18n="pat.new">New</span></button>
+          </div>
+          <h3>2 · <span data-i18n="scr.eye">Eye</span></h3>
+          <div class="segmented" id="eyeSeg">
+            <button data-eye="OD" class="on">OD · <span data-i18n="eye.right">Right</span></button>
+            <button data-eye="OS">OS · <span data-i18n="eye.left">Left</span></button>
+          </div>
+          <h3>3 · <span data-i18n="scr.image">Fundus image</span></h3>
+          <label class="drop" id="dropZone">
+            <input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
+            <img id="previewImg" alt="" hidden>
+            <div class="drop-hint" id="dropHint">
+              <div class="big">⇪</div>
+              <p data-i18n="scr.drop">Drop a fundus photo here, tap to browse, or use your phone camera</p>
+              <small>JPG · PNG · BMP · TIFF</small>
+            </div>
+          </label>
+          <p class="muted small" data-i18n="scr.samples">Or try a synthetic sample:</p>
+          <div class="samples" id="samples"></div>
+          <button class="btn primary block" id="analyzeBtn" disabled><span data-i18n="scr.analyze">Analyze with AI</span></button>
+          <p class="muted small privacy" id="privacyNote">🔒 Offline mode: the image is analysed inside your browser and never uploaded.</p>
+        </div>
+
+        <div class="card results" id="results">
+          <div class="empty" id="resultsEmpty">
+            <div class="eye-anim"></div>
+            <p data-i18n="scr.empty">Results will appear here</p>
+          </div>
+          <div id="resultsBody" hidden>
+            <div class="banner" id="refBanner"></div>
+
+            <div class="viewer">
+              <div class="tabs" id="viewTabs">
+                <button data-view="original" class="on" data-i18n="view.original">Original</button>
+                <button data-view="enhanced" data-i18n="view.enhanced">Enhanced</button>
+                <button data-view="overlay" data-i18n="view.overlay">AI heatmap</button>
+                <button data-view="compare" data-i18n="view.compare">Compare</button>
+              </div>
+              <div class="stage" id="stage">
+                <img id="viewImg" alt="Fundus">
+                <div class="compare" id="compareBox" hidden>
+                  <img id="cmpA" alt=""><div class="cmp-top" id="cmpTop"><img id="cmpB" alt=""></div>
+                  <input type="range" id="cmpRange" min="0" max="100" value="50" aria-label="Compare slider">
+                </div>
+              </div>
+              <div class="legend">
+                <span><i style="background:#ffe600"></i><span data-i18n="les.ma">Microaneurysm</span></span>
+                <span><i style="background:#ff2d2d"></i><span data-i18n="les.hem">Haemorrhage</span></span>
+                <span><i style="background:#00e5ff"></i><span data-i18n="les.ex">Hard exudate</span></span>
+              </div>
+            </div>
+
+            <div class="grade-box">
+              <div>
+                <span class="muted small" data-i18n="res.grade">ICDR grade</span>
+                <h2 id="gradeLabel">-</h2>
+                <p class="muted small" id="gradeReason"></p>
+              </div>
+              <div class="ring" id="riskRing"><svg viewBox="0 0 36 36"><path class="bg" d="M18 2.5a15.5 15.5 0 1 1 0 31a15.5 15.5 0 1 1 0-31"/><path class="fg" id="riskArc" d="M18 2.5a15.5 15.5 0 1 1 0 31a15.5 15.5 0 1 1 0-31"/></svg>
+                <div><strong id="riskVal">-</strong><small data-i18n="res.risk">risk</small></div></div>
+            </div>
+            <div class="scale" id="gradeScale"></div>
+
+            <div class="grid-3 lesions">
+              <div><strong id="lMA">0</strong><span data-i18n="les.ma">Microaneurysm</span></div>
+              <div><strong id="lHE">0</strong><span data-i18n="les.hem">Haemorrhage</span></div>
+              <div><strong id="lEX">0</strong><span data-i18n="les.ex">Hard exudate</span></div>
+            </div>
+
+            <details open><summary data-i18n="res.probs">Model probabilities</summary><div id="probBars"></div></details>
+            <details><summary data-i18n="res.quality">Image quality check</summary><div id="qualityBox"></div></details>
+            <details><summary data-i18n="res.review">Doctor review (human-in-the-loop)</summary>
+              <div class="review">
+                <label><span data-i18n="res.override">Confirm / override grade</span>
+                  <select id="overrideGrade"></select></label>
+                <label><span data-i18n="res.reviewer">Reviewed by</span><input id="reviewer" placeholder="Dr. ..."></label>
+                <label class="full"><span data-i18n="res.notes">Clinical notes</span><textarea id="notes" rows="3"></textarea></label>
+                <button class="btn" id="saveReview" data-i18n="res.save">Save review</button>
+              </div>
+            </details>
+
+            <div class="actions">
+              <button class="btn" id="speakBtn">🔊 <span data-i18n="act.speak">Read aloud</span></button>
+              <button class="btn" id="icsBtn">📅 <span data-i18n="act.remind">Follow-up reminder</span></button>
+              <button class="btn" id="whatsBtn">💬 <span data-i18n="act.share">Share summary</span></button>
+              <button class="btn primary" id="printBtn">🖨 <span data-i18n="act.print">Print report</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Patients ============ -->
+    <section class="page" id="page-patients">
+      <div class="card">
+        <div class="card-head">
+          <input type="search" id="patientSearch" placeholder="Search name or ID…" class="grow">
+          <button class="btn primary" id="addPatientBtn">+ <span data-i18n="pat.add">Add patient</span></button>
+        </div>
+        <div class="table-wrap"><table class="table" id="patientTable"></table></div>
+      </div>
+      <div class="card" id="patientDetail" hidden></div>
+    </section>
+
+    <!-- ============ Learn ============ -->
+    <section class="page" id="page-learn">
+      <div class="card prose">
+        <h3>What is diabetic retinopathy?</h3>
+        <p>Diabetic retinopathy (DR) is damage to the blood vessels of the retina caused by long-term high blood sugar. It is a leading cause of preventable blindness in working-age adults. Early stages have <b>no symptoms</b>, which is why yearly screening of every person with diabetes is recommended.</p>
+        <h3>International Clinical DR (ICDR) severity scale</h3>
+        <div class="table-wrap"><table class="table">
+          <tr><th>Grade</th><th>Stage</th><th>Findings</th><th>Action used by this tool</th></tr>
+          <tr><td><span class="g g0">0</span></td><td>No DR</td><td>No abnormalities</td><td>Re-screen in 12 months</td></tr>
+          <tr><td><span class="g g1">1</span></td><td>Mild NPDR</td><td>Microaneurysms only</td><td>Re-screen in 12 months</td></tr>
+          <tr><td><span class="g g2">2</span></td><td>Moderate NPDR</td><td>More than microaneurysms, less than severe</td><td>Ophthalmologist in 3 months</td></tr>
+          <tr><td><span class="g g3">3</span></td><td>Severe NPDR</td><td>4-2-1 rule: &gt;20 haemorrhages in 4 quadrants, venous beading in 2, or IRMA in 1</td><td>Urgent referral (≤1 month)</td></tr>
+          <tr><td><span class="g g4">4</span></td><td>Proliferative DR</td><td>Neovascularisation and/or vitreous / pre-retinal haemorrhage</td><td>Immediate referral</td></tr>
+        </table></div>
+        <h3>How the AI works</h3>
+        <ol>
+          <li><b>Quality gate</b> – checks focus, exposure, contrast and framing. Poor photos are rejected with a "retake" message instead of a guess.</li>
+          <li><b>Pre-processing</b> – crops the retina, uses the green channel (highest lesion contrast) and enhances local contrast.</li>
+          <li><b>Lesion detection</b> – background subtraction finds dark-red spots (microaneurysms, haemorrhages) and bright-yellow spots (exudates); long thin shapes are discarded as blood vessels.</li>
+          <li><b>Anatomy</b> – finds the optic disc and estimates the macula to flag possible diabetic macular edema.</li>
+          <li><b>Grading</b> – applies ICDR rules (with a 4-quadrant approximation). When a trained CNN (EfficientNet-B0) is installed on the server it is combined with these rules.</li>
+          <li><b>Personal risk</b> – combines the grade with diabetes duration, HbA1c, blood pressure and insulin use.</li>
+        </ol>
+        <div class="warn">⚠ <b>Disclaimer:</b> This is an educational / research screening aid. It is not a certified medical device and does not replace examination by an ophthalmologist. The bundled sample images are synthetic drawings.</div>
+      </div>
+    </section>
+
+    <!-- ============ Settings ============ -->
+    <section class="page" id="page-settings">
+      <div class="grid-2">
+        <div class="card">
+          <h3 data-i18n="set.engine">Analysis engine</h3>
+          <label class="radio"><input type="radio" name="mode" value="offline" checked> <b>Offline (browser AI)</b><br><small class="muted">Works on GitHub Pages. Data stays in this browser.</small></label>
+          <label class="radio"><input type="radio" name="mode" value="server"> <b>Server (Java + Python AI + SQL)</b><br><small class="muted">Uses the Spring Boot API, the Python AI service and the database.</small></label>
+          <label class="field"><span>Backend URL</span><input id="apiUrl" value="http://localhost:8080"></label>
+          <button class="btn" id="testApi">Test connection</button> <span id="apiStatus" class="small"></span>
+        </div>
+        <div class="card">
+          <h3 data-i18n="set.data">Data</h3>
+          <p class="muted small">Offline data is stored in your browser (localStorage).</p>
+          <div class="row wrap">
+            <button class="btn" id="demoBtn">Load demo patients</button>
+            <button class="btn" id="exportBtn">Export JSON</button>
+            <label class="btn">Import JSON<input type="file" id="importInput" accept=".json" hidden></label>
+            <button class="btn danger" id="clearBtn">Clear all</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ Patient modal ============ -->
+<dialog id="patientModal">
+  <form id="patientForm" method="dialog">
+    <h3 id="pmTitle">Add patient</h3>
+    <div class="form-grid">
+      <label class="full">Full name *<input name="fullName" required maxlength="120"></label>
+      <label>Gender<select name="gender"><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></select></label>
+      <label>Date of birth<input type="date" name="dateOfBirth"></label>
+      <label>Phone<input name="phone" maxlength="20"></label>
+      <label>Diabetes type<select name="diabetesType"><option value="TYPE2">Type 2</option><option value="TYPE1">Type 1</option><option value="GDM">Gestational</option></select></label>
+      <label>Diabetic since (year)<input type="number" name="diabetesSinceYear" min="1940" max="2100"></label>
+      <label>HbA1c (%)<input type="number" step="0.1" min="3" max="20" name="hba1c"></label>
+      <label>Systolic BP (mmHg)<input type="number" name="systolicBp" min="60" max="260"></label>
+      <label class="check"><input type="checkbox" name="onInsulin"> On insulin</label>
+    </div>
+    <div class="row end">
+      <button type="button" class="btn ghost" id="pmCancel">Cancel</button>
+      <button class="btn primary" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<!-- Printable report (filled by JS, visible only when printing) -->
+<div id="printReport"></div>
+
+<script src="js/analyzer.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

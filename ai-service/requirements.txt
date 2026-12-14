@@ -1,0 +1,12 @@
+flask==3.0.3
+flask-cors==4.0.1
+numpy>=1.26
+opencv-python-headless>=4.9
+gunicorn==22.0.0
+pytest>=8.0
+# Optional - only needed to train / run the deep-learning model:
+# torch>=2.2
+# torchvision>=0.17
+# timm>=0.9
+# pandas>=2.0
+# scikit-learn>=1.4

@@ -1,0 +1,42 @@
+# Full stack: MySQL + Python AI service + Java backend + HTML/CSS/JS frontend
+# Run:  docker compose up --build      then open http://localhost:8081
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: retinascan
+    ports: ["3306:3306"]
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/2-seed.sql
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      retries: 20
+
+  ai-service:
+    build: ./ai-service
+    ports: ["5000:5000"]
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: root
+      AI_SERVICE_URL: http://ai-service:5000
+    ports: ["8080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+      ai-service: { condition: service_started }
+
+  frontend:
+    image: nginx:alpine
+    volumes: ["./frontend:/usr/share/nginx/html:ro"]
+    ports: ["8081:80"]
+
+volumes:
+  dbdata:
